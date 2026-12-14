@@ -41,16 +41,22 @@ const MIN_BUYERS = 250;
 const MIN_WINDOW_BUYERS = 20;
 const MIN_WINDOW_NET = 1.0;
 const NEAR_HIGH = 0.85;
-const STAKE_SOL = 0.3;
+const STAKE_SOL = 0.2;
 const MIN_STAKE_SOL = 0.02;
-const MAX_TRANCHES = 4;
+const MAX_TRANCHES = 2;
 const CAP_SHARE = 0.0099;
 const BUY_SLIP_BPS = 500;
 const STOP = 0.08;
 const TAKE_PROFIT = 0.3;
 const MAX_HOLD = 3000;
 const MAIN_MAX_ACTIVE = 3;
-const LOSS_BUDGET_SOL = 0.35;
+// The sleeve stops opening positions once its realized result falls to -LOSS_BUDGET_SOL, or, after
+// it has banked more than LOCK_ABOVE_SOL, once it has given back the share above LOCK_SHARE of its
+// best realized result. On rebuilt copies of the dev window the sleeve lost its whole budget, so the
+// budget is kept small: it is a bounded bet, not a proven edge.
+const LOSS_BUDGET_SOL = 0.12;
+const LOCK_ABOVE_SOL = 0.05;
+const LOCK_SHARE = 0.5;
 
 interface Tape {
   slot: number;
@@ -100,6 +106,7 @@ let startSlot = -1;
 let maxOpen = 5;
 let maxOrders = 16;
 let mainRealized = 0;
+let mainPeak = 0;
 
 function newCoin(mint: string, slot: number, vq: number, vt: number): Coin {
   return {
@@ -293,7 +300,9 @@ function onBatch(batch: any): any[] {
     if (c.role === 'main') mainActive++;
     else probeActive++;
   }
-  const budgetLeft = mainRealized > -LOSS_BUDGET_SOL;
+  if (mainRealized > mainPeak) mainPeak = mainRealized;
+  const floor = mainPeak > LOCK_ABOVE_SOL ? mainPeak * LOCK_SHARE : -LOSS_BUDGET_SOL;
+  const budgetLeft = mainRealized > floor;
   for (const c of touched) {
     if (orders.length >= maxOrders) break;
     if (c.complete || c.mainDone || c.exiting || c.role === 'probe') continue;
