@@ -54,7 +54,7 @@ const MAIN_MAX_ACTIVE = 3;
 // it has banked more than LOCK_ABOVE_SOL, once it has given back the share above LOCK_SHARE of its
 // best realized result. On rebuilt copies of the dev window the sleeve lost its whole budget, so the
 // budget is kept small: it is a bounded bet, not a proven edge.
-const LOSS_BUDGET_SOL = 0.08;
+const LOSS_BUDGET_SOL = 0.12;
 const LOCK_ABOVE_SOL = 0.05;
 const LOCK_SHARE = 0.5;
 
